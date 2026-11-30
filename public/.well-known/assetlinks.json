@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "org.ntust.app.tigerduck",
-      "sha256_cert_fingerprints": ["0D:60:C6:80:70:5C:1F:83:AB:E6:4E:1D:D9:C4:D2:52:4E:9B:C8:54:35:11:60:ED:E5:81:5A:47:1B:F5:ED:3A"]
+      "sha256_cert_fingerprints": ["0D:60:C6:80:70:5C:1F:83:AB:E6:4E:1D:D9:C4:D2:52:4E:9B:C8:54:35:11:60:ED:E5:81:5A:47:1B:F5:ED:3A", "B7:C9:3C:23:2D:41:67:DE:6E:30:48:58:32:40:8B:12:53:E1:15:BD:18:E4:4A:98:54:39:14:55:EC:CD:C7:E3"]
     }
   },
   {
@@ -12,7 +12,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "org.ntust.app.tigerduck.fdroid",
-      "sha256_cert_fingerprints": ["0E:6C:10:D9:9E:47:8F:A9:12:27:E9:2D:80:10:60:8A:B4:6F:36:8C:2C:FE:47:D9:B3:5F:D4:C6:7D:C1:E7:0A"]
+      "sha256_cert_fingerprints": ["0E:6C:10:D9:9E:47:8F:A9:12:27:E9:2D:80:10:60:8A:B4:6F:36:8C:2C:FE:47:D9:B3:5F:D4:C6:7D:C1:E7:0A", "B7:C9:3C:23:2D:41:67:DE:6E:30:48:58:32:40:8B:12:53:E1:15:BD:18:E4:4A:98:54:39:14:55:EC:CD:C7:E3"]
     }
   }
 ]
