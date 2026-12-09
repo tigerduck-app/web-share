@@ -1,10 +1,11 @@
 // The share page: what the link shares, and the buttons that open it in TigerDuck. Reached only
-// when the phone handed the link to the browser instead of the app. Nothing here goes to a server:
-// the page is static, and the code is read where it is, in the address bar.
+// when the phone handed the link to the browser instead of the app. The page is static, and a
+// class table's code is read where it is, in the address bar. A pen pal link's code is the one
+// thing sent anywhere: to TigerDuck's backend, which answers who the invitation is from.
 
 import {
-  APP_STORE_URL, F_DROID_PACKAGE, F_DROID_URL, GOOGLE_PLAY_URL, PLAY_PACKAGE,
-  androidIntentLink, appSchemeLink, inAppBrowserOf, languageOf, lineExternalUrl, platformOf, readPath,
+  APP_STORE_URL, F_DROID_PACKAGE, F_DROID_URL, GOOGLE_PLAY_URL, INVITER_URL, PLAY_PACKAGE,
+  androidIntentLink, appSchemeLink, inAppBrowserOf, languageOf, lineExternalUrl, platformOf, readInviter, readPath,
 } from './share.ts';
 import type { Platform, Share } from './share.ts';
 import { Refused, decodeClassTable } from './classtable.ts';
@@ -35,6 +36,10 @@ function render(share: Share, platform: Platform) {
   const actions = document.getElementById('actions')!;
   const say = (id: string, text?: string) => { document.getElementById(id)!.textContent = text ?? ''; };
 
+  if (share.kind === 'penpal') {
+    showPenPal(share, platform, say);
+    return;
+  }
   if (share.kind !== 'classtable') {
     say('title', share.kind === 'newer' ? t.newerTitle : t.noneTitle);
     say('body', share.kind === 'newer' ? t.newerBody : t.noneBody);
@@ -72,6 +77,45 @@ function render(share: Share, platform: Platform) {
   }
   say('hint', t.notInstalled);
   storeButtons(platform).forEach((store) => actions.append(store));
+}
+
+function showPenPal(
+  share: Extract<Share, { kind: 'penpal' }>, platform: Platform, say: (id: string, text?: string) => void,
+) {
+  const actions = document.getElementById('actions')!;
+  document.body.classList.add('penpal');
+  say('title', t.penPalTitle);
+  if (platform === 'android') {
+    actions.append(button(t.penPalOpen, androidIntentLink(share.rest, PLAY_PACKAGE, GOOGLE_PLAY_URL), true));
+    actions.append(button(t.openFDroid, androidIntentLink(share.rest, F_DROID_PACKAGE, F_DROID_URL)));
+  } else if (platform === 'ios') {
+    actions.append(button(t.penPalOpen, appSchemeLink(share.rest), true));
+  }
+  storeButtons(platform).forEach((store) => actions.append(store));
+  // Drawn on every device and shown by style.css on a wide screen only.
+  showQrCode(`https://share.tigerduck.app${location.pathname}`);
+
+  void fetch(INVITER_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: share.code }),
+    credentials: 'omit',
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+  }).then(async (answer) => {
+    if (answer.status === 404) {
+      say('title', t.penPalGoneTitle);
+      say('body', t.penPalGoneBody);
+      actions.replaceChildren();
+      document.getElementById('qr')!.replaceChildren();
+      document.body.classList.remove('penpal');
+      return;
+    }
+    const inviter = answer.ok ? readInviter(await answer.json()) : null;
+    if (inviter) say('body', `${inviter.name} ${inviter.studentId}`.trim() + `\n${t.penPalWants}`);
+  }).catch(() => {
+    // Offline, or the backend did not answer: the buttons still open the app, which tells the outcome.
+  });
 }
 
 function showDetails(table: ClassTable) {

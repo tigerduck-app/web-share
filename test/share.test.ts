@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   F_DROID_PACKAGE, GOOGLE_PLAY_URL, PLAY_PACKAGE,
-  androidIntentLink, appSchemeLink, inAppBrowserOf, languageOf, lineExternalUrl, platformOf, readPath,
+  androidIntentLink, appSchemeLink, inAppBrowserOf, languageOf, lineExternalUrl, platformOf, readInviter, readPath,
 } from '../src/share.ts';
 
 // The apps' test code (tigerduck-app-android ClassTableShareCodeTest); the page reads its path only.
@@ -17,6 +17,27 @@ test('another type is a newer app’s, and a path with no type shares nothing', 
   for (const path of ['/FRIEND/1.B00015999', '/T2/']) assert.equal(readPath(path).kind, 'newer', path);
   for (const path of ['/', '', '/CLASSTABLE', '/FRIEND', '//1.B00015999', '/FRI-END/1']) {
     assert.equal(readPath(path).kind, 'none', path);
+  }
+});
+
+test('a pen pal path gives its code in upper case, and a code of another shape shares nothing', () => {
+  const code = '7K2M9XQ4T8RWN6C3HVPJ5YDA0B';
+  assert.deepEqual(readPath(`/PENPAL/${code}`), { kind: 'penpal', rest: `PENPAL/${code}`, code });
+  assert.deepEqual(readPath(`/penpal/${code.toLowerCase()}`), { kind: 'penpal', rest: `penpal/${code.toLowerCase()}`, code });
+  for (const path of ['/PENPAL/', `/PENPAL/${code}X`, `/PENPAL/${code.slice(1)}`, `/PENPAL/${code.slice(1)}I`, `/PENPAL/${code}/more`]) {
+    assert.equal(readPath(path).kind, 'none', path);
+  }
+});
+
+test('the inviter is read only from the answer the backend gives a live code', () => {
+  assert.deepEqual(
+    readInviter({ student: { student_id: 'B11312345', name: '王小明' } }), { name: '王小明', studentId: 'B11312345' },
+  );
+  assert.deepEqual(readInviter({ student: { student_id: 'B11312345', name: null } }), { name: '', studentId: 'B11312345' });
+  assert.equal(readInviter({ student: { student_id: 'B11312345', name: ' Wang\n Ming ' } })?.name, 'Wang Ming');
+  assert.equal(readInviter({ student: { student_id: 'B11312345', name: 'x'.repeat(200) } })?.name.length, 64);
+  for (const answer of [null, 'text', {}, { student: null }, { student: { name: '王小明' } }, { student: { student_id: 'B1 <b>' } }]) {
+    assert.equal(readInviter(answer), null);
   }
 });
 

@@ -122,3 +122,35 @@ h1,
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+/* A pen pal invitation shows its QR code beside the text on a computer or a tablet held sideways,
+   and nowhere else: a phone that shows the page is the phone that would scan it. */
+.penpal .qr {
+  display: none;
+}
+
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .penpal .card {
+    max-width: 720px;
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    column-gap: 40px;
+    padding: 40px;
+  }
+
+  .penpal .card > * {
+    grid-column: 1;
+  }
+
+  .penpal .logo {
+    justify-self: center;
+  }
+
+  .penpal .qr:not(:empty) {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / span 8;
+    align-self: center;
+    margin: 0;
+  }
+}
