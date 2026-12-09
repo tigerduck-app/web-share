@@ -2,7 +2,7 @@
 
 [![Version](https://img.shields.io/badge/Version-v1.0.0-00BB00?style=for-the-badge)](https://github.com/tigerduck-app/web-share/releases/tag/v1.0.0)
 
-The page behind `https://share.tigerduck.app/<TYPE>/<content>`, the links TigerDuck's share QR codes hold. A class table's type is `CLASSTABLE`.
+The page behind `https://share.tigerduck.app/<TYPE>/<content>`, the links TigerDuck's share QR codes hold. A class table's type is `CLASSTABLE`, a pen pal invitation's `PENPAL`.
 
 ## How a link opens
 
@@ -18,14 +18,17 @@ The page behind `https://share.tigerduck.app/<TYPE>/<content>`, the links TigerD
 
 A class table code (`CLASSTABLE/`) is decoded in the browser by `src/classtable.ts`. It uses the packed layout both apps agreed (tigerduck-app#612), and the tests pin its shared test codes. The page shows "<student ID> 要分享課表給你" with the terms, course count and share time. A damaged code says so and offers no button. A newer version asks the user to update.
 
+A pen pal invitation (`PENPAL/<code>`) holds a pairing code that lives ten minutes. The page asks TigerDuck's backend who it is from (`POST https://api.tigerduck.app/v4/pen-pals/codes/inviter`, tigerduck-backend `docs/api-v4.md`) and shows "<name> <student ID> 想與你一起共享課表等資訊" above the same buttons. A code the backend no longer knows shows "邀請已失效" with no button. When the backend does not answer, the buttons stay and the app tells the outcome. The QR code appears only on a screen at least 900 px wide and 600 px high in landscape, beside the text: a computer, or a tablet held sideways.
+
 ## Privacy
 
-A class table link holds the sharer's student ID and course codes in its path.
+A class table link holds the sharer's student ID and course codes in its path. A pen pal link holds a pairing code.
 
 - **Static assets only.** No Worker code reads a path, and observability is off in `wrangler.jsonc`, because its request logs would keep every path.
 - **The whole host** sends `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, `Cache-Control: no-store` and a strict CSP (`public/_headers`).
 - **No analytics.**
-- **The code is read in the browser only.** Link previews show generic text, and the QR code is drawn in the browser too, by `src/qr.ts`, never by a QR service.
+- **A pen pal link's code is the one thing the page sends anywhere:** to TigerDuck's backend, in a request body, with no cookie and no referrer. The CSP allows a connection to `https://api.tigerduck.app` and nowhere else.
+- **A class table's code is read in the browser only.** Link previews show generic text, and the QR code is drawn in the browser too, by `src/qr.ts`, never by a QR service.
 
 ## Layout
 
@@ -34,7 +37,7 @@ A class table link holds the sharer's student ID and course codes in its path.
 | `src/app.ts`, `share.ts`, `classtable.ts`, `qr.ts`, `strings.ts`, `banner.ts` | The page's scripts, in TypeScript. `npm run build` compiles them into `public/js/`, which git ignores. `share.ts`, `classtable.ts` and `qr.ts` hold the pure functions the tests read. |
 | `src/qr.ts` | QR codes, byte mode at level M. After Project Nayuki's QR Code generator library (MIT). Its tests pin it, bit for bit, to what ZXing makes of the same text. |
 | `public/index.html`, `style.css` | The page. |
-| `public/favicon.ico`, `favicon-*.png`, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest` | The icons, from favicon.io. The card shows `android-chrome-192x192.png`. |
+| `public/favicon.ico`, `favicon-*.png`, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest` | The icons, from favicon.io. The card shows `icon.png`, the app's default icon. |
 | `public/.well-known/apple-app-site-association` | iOS: app ID `43UV8F72V6.org.ntust.app.TigerDuck` (iPhone, iPad and Mac), all paths, case-insensitive. |
 | `public/.well-known/assetlinks.json` | Android: `org.ntust.app.tigerduck` (Play App Signing key) and `org.ntust.app.tigerduck.fdroid` (the key the f-droid.org build is signed with), each also with the key the GitHub Release's APKs are signed with. |
 | `public/_headers` | The headers above. The association file and `/health` are served as `application/json`. |

@@ -8,8 +8,42 @@ export const F_DROID_URL = 'https://f-droid.org/packages/org.ntust.app.tigerduck
 export const PLAY_PACKAGE = 'org.ntust.app.tigerduck';
 export const F_DROID_PACKAGE = 'org.ntust.app.tigerduck.fdroid';
 
-export type Share = { kind: 'classtable'; rest: string } | { kind: 'newer'; rest: string } | { kind: 'none' };
+export type Share =
+  | { kind: 'classtable'; rest: string }
+  | { kind: 'penpal'; rest: string; code: string }
+  | { kind: 'newer'; rest: string }
+  | { kind: 'none' };
 export type Platform = 'ios' | 'android' | 'desktop';
+
+/** Where the page asks who a pairing code is from (tigerduck-backend docs/api-v4.md). */
+export const INVITER_URL = 'https://api.tigerduck.app/v4/pen-pals/codes/inviter';
+const PAIRING_CODE = /^[0-9A-HJKMNP-TV-Z]{26}$/;
+const LONGEST_NAME = 64;
+
+export type Inviter = { name: string; studentId: string };
+
+/**
+ * The inviter in [answer], the backend's reply to a live code, as one line of plain text each;
+ * null for anything else, so the page never shows what it did not expect.
+ */
+export function readInviter(answer: unknown): Inviter | null {
+  const student = (answer as { student?: { name?: unknown; student_id?: unknown } } | null)?.student;
+  if (typeof student?.student_id !== 'string' || !/^[0-9A-Za-z]{1,16}$/.test(student.student_id)) return null;
+  const name = typeof student.name === 'string'
+    ? student.name.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim()
+    : '';
+  return { name: [...name].slice(0, LONGEST_NAME).join(''), studentId: student.student_id };
+}
+
+/**
+ * What the backend's reply to a pairing code tells the page: the inviter, `gone` for a code it no
+ * longer knows, or null for every other reply, after which the page keeps its buttons.
+ */
+export function inviterOutcome(status: number, body: unknown): Inviter | 'gone' | null {
+  if (status === 200) return readInviter(body);
+  if (status === 404 && (body as { error?: unknown } | null)?.error === 'code_not_found') return 'gone';
+  return null;
+}
 export type Language = 'zh' | 'en';
 
 /**
@@ -17,6 +51,7 @@ export type Language = 'zh' | 'en';
  * the rule both apps follow. A type is letters or digits, then `/`, read in any letter case.
  *
  * - `classtable`: a class table's share code, with `rest` the path after the host;
+ * - `penpal`: a pen pal pairing code, 26 characters of the backend's alphabet, in upper case;
  * - `newer`: a type a newer app writes, which this page and the installed app may not know;
  * - `none`: no type, so nothing to share.
  */
@@ -26,6 +61,10 @@ export function readPath(pathname: string): Share {
   const type = slash > 0 ? rest.slice(0, slash).toUpperCase() : '';
   if (!/^[A-Z0-9]+$/.test(type)) return { kind: 'none' };
   if (type === 'CLASSTABLE') return { kind: 'classtable', rest };
+  if (type === 'PENPAL') {
+    const code = rest.slice(slash + 1).toUpperCase();
+    return PAIRING_CODE.test(code) ? { kind: 'penpal', rest, code } : { kind: 'none' };
+  }
   return { kind: 'newer', rest };
 }
 
