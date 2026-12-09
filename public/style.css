@@ -129,6 +129,15 @@ h1,
   display: none;
 }
 
+.penpal #body {
+  overflow-wrap: anywhere;
+}
+
+.penpal.pending #body {
+  display: block;
+  min-height: 3em;
+}
+
 @media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
   .penpal .card {
     max-width: 720px;

@@ -5,7 +5,7 @@
 
 import {
   APP_STORE_URL, F_DROID_PACKAGE, F_DROID_URL, GOOGLE_PLAY_URL, INVITER_URL, PLAY_PACKAGE,
-  androidIntentLink, appSchemeLink, inAppBrowserOf, languageOf, lineExternalUrl, platformOf, readInviter, readPath,
+  androidIntentLink, appSchemeLink, inAppBrowserOf, inviterOutcome, languageOf, lineExternalUrl, platformOf, readPath,
 } from './share.ts';
 import type { Platform, Share } from './share.ts';
 import { Refused, decodeClassTable } from './classtable.ts';
@@ -83,7 +83,9 @@ function showPenPal(
   share: Extract<Share, { kind: 'penpal' }>, platform: Platform, say: (id: string, text?: string) => void,
 ) {
   const actions = document.getElementById('actions')!;
-  document.body.classList.add('penpal');
+  // `pending` keeps room for the inviter's two lines, so the buttons do not move under a finger
+  // when the answer arrives.
+  document.body.classList.add('penpal', 'pending');
   say('title', t.penPalTitle);
   if (platform === 'android') {
     actions.append(button(t.penPalOpen, androidIntentLink(share.rest, PLAY_PACKAGE, GOOGLE_PLAY_URL), true));
@@ -103,18 +105,20 @@ function showPenPal(
     cache: 'no-store',
     referrerPolicy: 'no-referrer',
   }).then(async (answer) => {
-    if (answer.status === 404) {
+    const outcome = inviterOutcome(answer.status, await answer.json().catch(() => null));
+    if (outcome === 'gone') {
       say('title', t.penPalGoneTitle);
       say('body', t.penPalGoneBody);
       actions.replaceChildren();
       document.getElementById('qr')!.replaceChildren();
       document.body.classList.remove('penpal');
-      return;
+    } else if (outcome) {
+      say('body', `${outcome.name} ${outcome.studentId}`.trim() + `\n${t.penPalWants}`);
     }
-    const inviter = answer.ok ? readInviter(await answer.json()) : null;
-    if (inviter) say('body', `${inviter.name} ${inviter.studentId}`.trim() + `\n${t.penPalWants}`);
   }).catch(() => {
     // Offline, or the backend did not answer: the buttons still open the app, which tells the outcome.
+  }).finally(() => {
+    document.body.classList.remove('pending');
   });
 }
 

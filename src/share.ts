@@ -29,8 +29,20 @@ export type Inviter = { name: string; studentId: string };
 export function readInviter(answer: unknown): Inviter | null {
   const student = (answer as { student?: { name?: unknown; student_id?: unknown } } | null)?.student;
   if (typeof student?.student_id !== 'string' || !/^[0-9A-Za-z]{1,16}$/.test(student.student_id)) return null;
-  const name = typeof student.name === 'string' ? student.name.replace(/\s+/g, ' ').trim() : '';
-  return { name: name.slice(0, LONGEST_NAME), studentId: student.student_id };
+  const name = typeof student.name === 'string'
+    ? student.name.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim()
+    : '';
+  return { name: [...name].slice(0, LONGEST_NAME).join(''), studentId: student.student_id };
+}
+
+/**
+ * What the backend's reply to a pairing code tells the page: the inviter, `gone` for a code it no
+ * longer knows, or null for every other reply, after which the page keeps its buttons.
+ */
+export function inviterOutcome(status: number, body: unknown): Inviter | 'gone' | null {
+  if (status === 200) return readInviter(body);
+  if (status === 404 && (body as { error?: unknown } | null)?.error === 'code_not_found') return 'gone';
+  return null;
 }
 export type Language = 'zh' | 'en';
 

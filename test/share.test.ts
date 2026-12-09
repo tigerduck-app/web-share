@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   F_DROID_PACKAGE, GOOGLE_PLAY_URL, PLAY_PACKAGE,
-  androidIntentLink, appSchemeLink, inAppBrowserOf, languageOf, lineExternalUrl, platformOf, readInviter, readPath,
+  androidIntentLink, appSchemeLink, inAppBrowserOf, inviterOutcome, languageOf, lineExternalUrl, platformOf, readInviter, readPath,
 } from '../src/share.ts';
 
 // The apps' test code (tigerduck-app-android ClassTableShareCodeTest); the page reads its path only.
@@ -38,6 +38,20 @@ test('the inviter is read only from the answer the backend gives a live code', (
   assert.equal(readInviter({ student: { student_id: 'B11312345', name: 'x'.repeat(200) } })?.name.length, 64);
   for (const answer of [null, 'text', {}, { student: null }, { student: { name: '王小明' } }, { student: { student_id: 'B1 <b>' } }]) {
     assert.equal(readInviter(answer), null);
+  }
+});
+
+test('a name keeps no character that could reorder or hide the text after it', () => {
+  assert.equal(readInviter({ student: { student_id: 'B11312345', name: 'Wang\u202E Ming\u200B' } })?.name, 'Wang Ming');
+  assert.equal(readInviter({ student: { student_id: 'B11312345', name: '😀'.repeat(70) } })?.name, '😀'.repeat(64));
+});
+
+test('only the backend’s own answer for an unknown code ends the invitation', () => {
+  const student = { student: { student_id: 'B11312345', name: '王小明' } };
+  assert.deepEqual(inviterOutcome(200, student), { name: '王小明', studentId: 'B11312345' });
+  assert.equal(inviterOutcome(404, { error: 'code_not_found', message: 'No such pairing code.' }), 'gone');
+  for (const [status, body] of [[404, null], [404, { detail: 'Not Found' }], [429, { error: 'too_many_pen_pal_codes' }], [500, null], [200, {}], [200, null]] as const) {
+    assert.equal(inviterOutcome(status, body), null, String(status));
   }
 });
 
