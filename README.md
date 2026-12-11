@@ -8,7 +8,7 @@ The page behind `https://share.tigerduck.app/<TYPE>/<content>`, the links TigerD
 
 - **With TigerDuck installed**, the phone opens the app directly: Android App Links and iOS Universal Links claim the whole host, and this page never loads. That needs the two association files below.
 - **Otherwise the browser loads this page**, which shows what is shared and the ways in:
-  - **Android:** an "Open in TigerDuck" button. It is an `intent:` link that names the Play package, plus one for the F-Droid package. Naming the package means no other app that claims the `tigerduck` scheme receives the code. Chrome goes to the store when the app is not installed.
+  - **Android:** an "Open in TigerDuck" button. It is an `intent:` link that names the Play package, plus one for the F-Droid package, and hands the app this page's own address, `https://share.tigerduck.app/<rest>`. Naming the package means Android delivers the intent to TigerDuck alone, never to a browser or another app. The scheme is https, not `tigerduck`, because up to Android 12 the system log prints a custom scheme's URI in full but redacts an https URI's path; Android 13 and later redact both. Chrome goes to the store when the app is not installed.
   - **iPhone and iPad:** the Smart App Banner. Its Open always goes to TigerDuck, and `app-argument` hands it this page's address. There is also a `tigerduck://share/<rest>` button.
   - **Computers:** a QR code of the link for a phone to scan, and the stores.
 - **Without the app:** the store buttons, and the page asks the user to come back after installing and tap Open again. The code is never put in a store URL, the clipboard or an install referrer.
