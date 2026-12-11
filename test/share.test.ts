@@ -75,8 +75,8 @@ test('LINE is sent to the phone’s browser once, and other in-app browsers are 
 });
 
 test('the Android link hands the named package the share link itself, on https', () => {
-  // Android's log prints a custom scheme's URI in full but an https URI's path redacted, so a
-  // pairing code reaches the app without reaching logcat.
+  // Android's system log prints a custom scheme's URI in full but an https URI's path redacted, so
+  // its record of the launch does not show a pairing code.
   for (const rest of [CODE_PATH.slice(1), 'PENPAL/7K2M9XQ4T8RWN6C3HVPJ5YDA0B']) {
     assert.equal(
       androidIntentLink(rest, PLAY_PACKAGE, GOOGLE_PLAY_URL),

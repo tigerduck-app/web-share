@@ -113,7 +113,8 @@ export function appSchemeLink(rest: string): string {
  * too. Chrome goes to [fallback], the app's store page, when the app is not installed.
  *
  * https, not the tigerduck scheme: Android's system log prints a custom scheme's URI in full but
- * an https URI's path redacted, so a pen pal pairing code stays out of logcat.
+ * an https URI's path redacted, so the system's record of the launch does not show a pen pal
+ * pairing code. (Chrome's opt-in External Navigation Debug Logs flag still logs this whole link.)
  */
 export function androidIntentLink(rest: string, packageName: string, fallback: string): string {
   return `intent://share.tigerduck.app/${rest}#Intent;scheme=https;package=${packageName};` +
