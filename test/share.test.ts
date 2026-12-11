@@ -74,15 +74,23 @@ test('LINE is sent to the phone’s browser once, and other in-app browsers are 
   assert.equal(lineExternalUrl(external), null);
 });
 
-test('the Android link names the package, so no other app receives the code', () => {
+test('the Android link hands the named package the share link itself, on https', () => {
+  // Android's log prints a custom scheme's URI in full but an https URI's path redacted, so a
+  // pairing code reaches the app without reaching logcat.
+  for (const rest of [CODE_PATH.slice(1), 'PENPAL/7K2M9XQ4T8RWN6C3HVPJ5YDA0B']) {
+    assert.equal(
+      androidIntentLink(rest, PLAY_PACKAGE, GOOGLE_PLAY_URL),
+      `intent://share.tigerduck.app/${rest}#Intent;scheme=https;package=org.ntust.app.tigerduck;` +
+        `S.browser_fallback_url=${encodeURIComponent(GOOGLE_PLAY_URL)};end`,
+      rest,
+    );
+  }
   const rest = CODE_PATH.slice(1);
-  assert.equal(
-    androidIntentLink(rest, PLAY_PACKAGE, GOOGLE_PLAY_URL),
-    `intent://share/${rest}#Intent;scheme=tigerduck;package=org.ntust.app.tigerduck;` +
-      `S.browser_fallback_url=${encodeURIComponent(GOOGLE_PLAY_URL)};end`,
-  );
   assert.match(androidIntentLink(rest, F_DROID_PACKAGE, 'https://f-droid.org/'), /;package=org\.ntust\.app\.tigerduck\.fdroid;/);
-  assert.equal(appSchemeLink(rest), `tigerduck://share/${rest}`);
+});
+
+test('the iPhone’s button keeps the app’s own scheme', () => {
+  assert.equal(appSchemeLink(CODE_PATH.slice(1)), `tigerduck://share${CODE_PATH}`);
 });
 
 test('any Chinese reads Traditional Chinese, everything else English', () => {
