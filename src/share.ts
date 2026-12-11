@@ -107,14 +107,15 @@ export function appSchemeLink(rest: string): string {
 
 /**
  * Android's link for [rest]: an intent that hands [packageName] the share link itself,
- * `https://share.tigerduck.app/<rest>`, the path the share link itself has, on the host the app's
- * manifest claims whole. Naming the package means only that app receives the code, not a browser,
- * and the intent reaches it without the domain verified, so an APK from the GitHub Release opens
+ * `https://share.tigerduck.app/<rest>`, on the host the app's manifest claims whole. Naming the
+ * package means Android delivers the intent to that app alone, never to a browser or another app
+ * that opens https links, and without the domain verified, so an APK from the GitHub Release opens
  * too. Chrome goes to [fallback], the app's store page, when the app is not installed.
  *
- * https, not the tigerduck scheme: Android's system log prints a custom scheme's URI in full but
- * an https URI's path redacted, so the system's record of the launch does not show a pen pal
- * pairing code. (Chrome's opt-in External Navigation Debug Logs flag still logs this whole link.)
+ * https, not the tigerduck scheme: up to Android 12, the system log prints a custom scheme's URI
+ * in full but an https URI's path redacted, so its record of the launch does not show a pen pal
+ * pairing code. Android 13 and later redact every scheme's path. (Chrome's opt-in External
+ * Navigation Debug Logs flag still logs this whole link.)
  */
 export function androidIntentLink(rest: string, packageName: string, fallback: string): string {
   return `intent://share.tigerduck.app/${rest}#Intent;scheme=https;package=${packageName};` +
